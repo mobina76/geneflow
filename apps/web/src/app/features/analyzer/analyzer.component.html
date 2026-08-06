@@ -1,0 +1,97 @@
+<div class="page analyzer-page">
+  <section class="page-heading analyzer-heading">
+    <div>
+      <span class="kicker">Local research utility</span>
+      <h1>DNA Sequence Analyzer</h1>
+      <p>Inspect composition, strand transformations, and basic sequence properties entirely in your browser.</p>
+    </div>
+    <span class="local-badge"><i></i> Local analysis</span>
+  </section>
+
+  <div class="privacy-note" role="note">
+    <span>◈</span><p><strong>Your sequence stays on this device.</strong> GeneFlow does not upload, transmit, or retain raw sequence input.</p>
+  </div>
+
+  <section class="analyzer-layout">
+    <div class="analyzer-main">
+      <article class="analyzer-panel input-panel">
+        <header>
+          <div><span class="panel-label">SEQUENCE INPUT</span><h2>Paste or upload DNA</h2></div>
+          <div class="input-actions"><button type="button" class="text-action" (click)="loadExample()">Load example</button><button type="button" class="text-action danger" (click)="clear()" [disabled]="!input()">Clear</button></div>
+        </header>
+        <label class="sequence-editor">
+          <span class="sr-only">DNA sequence or FASTA content</span>
+          <textarea [ngModel]="input()" (ngModelChange)="input.set($event); fileError.set(null); result.set(null); hasAnalyzed.set(false)" spellcheck="false" placeholder=">sequence_header&#10;ATGCGTACGT..." aria-describedby="input-help input-status"></textarea>
+          <span class="editor-format">{{parsed().format === 'fasta' ? 'FASTA' : 'PLAIN DNA'}}</span>
+        </label>
+        <div class="editor-meta" id="input-help"><span>{{inputCount() | number}} / {{maxSize | number}} characters</span><span>Whitespace is ignored · IUPAC symbols supported</span></div>
+
+        @if (filename()) {
+          <div class="file-chip"><span>▤</span><p><strong>{{filename()}}</strong><small>{{formatBytes(fileSize() || 0)}}</small></p><button type="button" (click)="clear()" aria-label="Remove uploaded file">×</button></div>
+        }
+
+        @if (fileLoading()) {
+          <div class="file-loading" role="status"><i></i><span>Reading sequence file locally…</span></div>
+        } @else {
+          <div class="drop-zone" [class.dragging]="dragging()" tabindex="0" role="button" aria-label="Upload a DNA sequence file" (keydown)="onDropKey($event,filePicker)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)" (click)="filePicker.click()">
+            <input #filePicker type="file" accept=".fasta,.fa,.fna,.txt,text/plain" aria-label="Choose DNA sequence file" (change)="onFileSelected($event)" tabindex="-1">
+            <span>⇧</span><p><strong>Drop a sequence file here</strong><small>or choose a file · FASTA, FA, FNA, TXT</small></p>
+          </div>
+        }
+
+        @if (inputError()) {
+          <div class="validation-message" id="input-status" role="alert"><span>!</span><div><strong>{{inputError()}}</strong>@if(parsed().invalidCharacters.length){<p>{{invalidSummary()}}{{parsed().invalidCharacters.length > 8 ? '…' : ''}}. Positions refer to the original pasted text.</p>}</div></div>
+        } @else if (parsed().sequence && !result()) {
+          <div class="ready-message" id="input-status"><span>✓</span><p><strong>Sequence ready</strong><small>{{parsed().sequence.length | number}} nucleotides{{parsed().header ? ' · Header parsed separately' : ''}}</small></p></div>
+        }
+        <button type="button" class="button analyze-button" [disabled]="!canAnalyze()" (click)="analyze()"><span>⌁</span> Analyze sequence</button>
+        <p class="limit-note">For responsive browser analysis, input is limited to {{formatBytes(maxSize)}} of text. Larger genomic datasets should use a dedicated pipeline.</p>
+      </article>
+
+      @if (result(); as analysis) {
+        <section class="results" aria-live="polite">
+          <article class="result-hero analyzer-panel">
+            <div><span class="panel-label">ANALYSIS COMPLETE</span><h2>{{analysis.header || filename() || 'Untitled DNA sequence'}}</h2><p>{{analysis.classification}}</p></div>
+            <div class="length-stat"><strong>{{analysis.length | number}}</strong><small>nucleotides</small></div>
+          </article>
+
+          <div class="metric-grid">
+            @for (metric of [analysis.bases.A, analysis.bases.T, analysis.bases.G, analysis.bases.C]; track metric.base) {
+              <article class="base-metric" [attr.data-base]="metric.base"><span>{{metric.base}}</span><div><strong>{{metric.count | number}}</strong><small>{{metric.percentage | number:'1.1-2'}}%</small></div></article>
+            }
+            <article><span>Ambiguous</span><strong>{{analysis.ambiguousCount | number}}</strong><small>IUPAC bases</small></article>
+            <article><span>Approx. molecular weight</span><strong>{{analysis.approximateMolecularWeightDa | number:'1.0-0'}} Da</strong><small>Estimated at 330 Da/base</small></article>
+          </div>
+
+          <div class="chart-grid">
+            <article class="analyzer-panel composition-chart"><header><div><span class="panel-label">BASE COMPOSITION</span><h2>Nucleotide distribution</h2></div></header><div class="bar-chart" role="img" aria-label="Bar chart showing nucleotide percentages"><div class="bar-area">@for(metric of [analysis.bases.A,analysis.bases.T,analysis.bases.G,analysis.bases.C];track metric.base){<div><i [style.height.%]="metric.percentage * 2.8" [attr.data-base]="metric.base"></i><b>{{metric.percentage|number:'1.1-1'}}%</b><span>{{metric.base}}</span></div>}</div></div></article>
+            <article class="analyzer-panel ratio-chart"><header><div><span class="panel-label">BASE PAIRS</span><h2>GC versus AT</h2></div></header><div class="ratio-ring" [style.--gc]="analysis.gcPercentage" [style.--at]="analysis.atPercentage"><span><strong>{{analysis.gcPercentage|number:'1.1-1'}}%</strong><small>GC content</small></span></div><div class="ratio-legend"><span><i></i>GC <b>{{analysis.gcCount|number}}</b></span><span><i></i>AT <b>{{analysis.atCount|number}}</b></span><span><i></i>Ambiguous <b>{{analysis.ambiguousCount|number}}</b></span></div></article>
+          </div>
+
+          <article class="analyzer-panel classification"><span class="classification-icon">◎</span><div><span class="panel-label">COMPOSITION NOTE</span><h2>{{analysis.classification}}</h2><p>{{analysis.classificationNote}}</p></div></article>
+
+          <article class="analyzer-panel sequence-preview"><header><div><span class="panel-label">SEQUENCE MAP</span><h2>Compact preview</h2></div><span>First {{analysis.length > 500 ? '500 of ' : ''}}{{analysis.length|number}} bases</span></header><div class="sequence-lines">@for(line of previewLines();track line.position){<div><b>{{line.position|number}}</b><code>@for(group of line.groups;track $index){<span>{{group}}</span>}</code></div>}</div></article>
+
+          <div class="strand-grid">
+            <article class="analyzer-panel strand-card"><header><div><span class="panel-label">5′ → 3′</span><h2>Normalized sequence</h2></div><button type="button" (click)="copy('sequence',analysis.sequence)">{{copied()==='sequence'?'Copied ✓':'Copy'}}</button></header><code>{{analysis.sequence}}</code></article>
+            <article class="analyzer-panel strand-card"><header><div><span class="panel-label">3′ → 5′</span><h2>Complement</h2></div><button type="button" (click)="copy('complement',analysis.complement)">{{copied()==='complement'?'Copied ✓':'Copy'}}</button></header><code>{{analysis.complement}}</code></article>
+            <article class="analyzer-panel strand-card"><header><div><span class="panel-label">5′ → 3′</span><h2>Reverse complement</h2></div><button type="button" (click)="copy('reverse-complement',analysis.reverseComplement)">{{copied()==='reverse-complement'?'Copied ✓':'Copy'}}</button></header><code>{{analysis.reverseComplement}}</code></article>
+            <article class="analyzer-panel strand-card"><header><div><span class="panel-label">REVERSED ORDER</span><h2>Reverse sequence</h2></div></header><code>{{analysis.reverse}}</code></article>
+          </div>
+        </section>
+      } @else if (!inputError()) {
+        <section class="analyzer-empty"><div class="empty-helix">⌁</div><h2>Analysis results will appear here</h2><p>Paste a sequence or load the research example, then run local analysis to inspect composition and strand transformations.</p></section>
+      }
+    </div>
+
+    <aside class="history-panel analyzer-panel">
+      <header><div><span class="panel-label">LOCAL HISTORY</span><h2>Recent analyses</h2></div><span>{{history().length}} / 5</span></header>
+      @if (history().length) {
+        <div class="history-list">@for(item of history();track item.id){<article [class.selected]="selectedHistory()?.id===item.id"><button type="button" class="history-open" (click)="selectedHistory.set(selectedHistory()?.id===item.id?null:item)"><span>{{item.format==='fasta'?'FA':'DNA'}}</span><p><strong>{{item.label}}</strong><small>{{item.length|number}} bp · {{item.gcPercentage|number:'1.1-1'}}% GC</small><time>{{item.analyzedAt|date:'MMM d, HH:mm'}}</time></p></button><button type="button" class="history-delete" (click)="deleteHistory(item.id)" [attr.aria-label]="'Delete history entry '+item.label">×</button>@if(selectedHistory()?.id===item.id){<dl><div><dt>GC / AT</dt><dd>{{item.gcPercentage|number:'1.1-1'}}% / {{item.atPercentage|number:'1.1-1'}}%</dd></div><div><dt>Ambiguous</dt><dd>{{item.ambiguousCount|number}}</dd></div><div><dt>Class</dt><dd>{{item.classification}}</dd></div></dl>}</article>}</div>
+      } @else {<div class="history-empty"><span>◷</span><p>No local history yet.<small>Only summary metadata is saved—never raw sequences.</small></p></div>}
+      <div class="history-privacy"><span>⌾</span><p><strong>Metadata only</strong><small>History stores length, composition, label, and date in this browser.</small></p></div>
+    </aside>
+  </section>
+
+  <footer class="analyzer-disclaimer"><strong>Research and educational use only.</strong> This utility provides descriptive sequence calculations and is not a diagnostic medical device. Do not use its output for clinical decisions.</footer>
+</div>

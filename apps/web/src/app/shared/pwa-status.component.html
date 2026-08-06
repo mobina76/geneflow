@@ -1,0 +1,23 @@
+<div class="pwa-actions" aria-live="polite">
+  @if (!pwa.online()) {
+    <section class="pwa-notice offline" role="status">
+      <span class="status-icon" aria-hidden="true">⌁</span>
+      <div><strong>Working offline</strong><p>Visited GeneFlow screens and the local DNA analyzer remain available. Live or uncached API data may not.</p></div>
+    </section>
+  }
+
+  @if (pwa.canInstall()) {
+    <button class="install-action" type="button" (click)="pwa.install()" [disabled]="pwa.status() === 'installing'">
+      <span aria-hidden="true">↓</span>{{ pwa.status() === 'installing' ? 'Opening install…' : 'Install GeneFlow' }}
+    </button>
+  }
+
+  @if (pwa.message()) {
+    <section class="pwa-notice" [class.error]="pwa.status() === 'error'" role="status">
+      <span class="status-icon" aria-hidden="true">{{ pwa.status() === 'error' ? '!' : '↻' }}</span>
+      <div><strong>{{ pwa.updateReady() ? 'Update available' : 'GeneFlow PWA' }}</strong><p>{{ pwa.message() }}</p></div>
+      @if (pwa.updateReady()) { <button type="button" class="update-action" (click)="pwa.applyUpdate()" [disabled]="pwa.status() === 'updating'">{{ pwa.status() === 'updating' ? 'Updating…' : 'Update now' }}</button> }
+      <button type="button" class="dismiss" aria-label="Dismiss PWA notification" (click)="pwa.dismissMessage()">×</button>
+    </section>
+  }
+</div>

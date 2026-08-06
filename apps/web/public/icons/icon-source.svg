@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">GeneFlow DNA helix symbol</title>
+  <defs>
+    <linearGradient id="bg" x1="48" y1="28" x2="464" y2="484" gradientUnits="userSpaceOnUse"><stop stop-color="#102b3c"/><stop offset="1" stop-color="#06101a"/></linearGradient>
+    <linearGradient id="dna" x1="130" y1="96" x2="388" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#5eead4"/><stop offset=".52" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#8df4e4" stroke-opacity=".10" stroke-width="2"/>
+  <path d="M154 102c204 82 0 226 204 308M358 102c-204 82 0 226-204 308" fill="none" stroke="url(#dna)" stroke-width="28" stroke-linecap="round"/>
+  <g fill="none" stroke="#c2fff6" stroke-opacity=".82" stroke-width="12" stroke-linecap="round"><path d="m181 126 150 4"/><path d="m143 190 226 18"/><path d="m154 260 204 12"/><path d="m144 329 222 13"/><path d="m183 393 147 1"/></g>
+  <g fill="#06101a" stroke="#8af6e5" stroke-width="9"><circle cx="181" cy="126" r="15"/><circle cx="331" cy="130" r="15"/><circle cx="154" cy="260" r="15"/><circle cx="358" cy="272" r="15"/><circle cx="183" cy="393" r="15"/><circle cx="330" cy="394" r="15"/></g>
+</svg>
